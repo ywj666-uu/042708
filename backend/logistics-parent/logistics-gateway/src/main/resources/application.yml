@@ -1,0 +1,90 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: logistics-gateway
+  cloud:
+    nacos:
+      discovery:
+        server-addr: localhost:8848
+        namespace: logistics-dev
+      config:
+        server-addr: localhost:8848
+        namespace: logistics-dev
+        file-extension: yaml
+        shared-configs:
+          - data-id: logistics-common.yaml
+            refresh: true
+    gateway:
+      discovery:
+        locator:
+          enabled: true
+          lower-case-service-id: true
+      globalcors:
+        cors-configurations:
+          '[/**]':
+            allowed-origin-patterns: "*"
+            allowed-methods:
+              - GET
+              - POST
+              - PUT
+              - DELETE
+              - OPTIONS
+            allowed-headers: "*"
+            allow-credentials: true
+            max-age: 3600
+      routes:
+        - id: logistics-auth
+          uri: lb://logistics-auth
+          predicates:
+            - Path=/auth/**
+          filters:
+            - StripPrefix=1
+        - id: logistics-system
+          uri: lb://logistics-system
+          predicates:
+            - Path=/system/**
+          filters:
+            - StripPrefix=1
+        - id: logistics-warehouse
+          uri: lb://logistics-warehouse
+          predicates:
+            - Path=/warehouse/**
+          filters:
+            - StripPrefix=1
+        - id: logistics-order
+          uri: lb://logistics-order
+          predicates:
+            - Path=/order/**
+          filters:
+            - StripPrefix=1
+        - id: logistics-delivery
+          uri: lb://logistics-delivery
+          predicates:
+            - Path=/delivery/**
+          filters:
+            - StripPrefix=1
+        - id: logistics-analytics
+          uri: lb://logistics-analytics
+          predicates:
+            - Path=/analytics/**
+          filters:
+            - StripPrefix=1
+        - id: logistics-finance
+          uri: lb://logistics-finance
+          predicates:
+            - Path=/finance/**
+          filters:
+            - StripPrefix=1
+
+  redis:
+    host: localhost
+    port: 6379
+    password: 
+    database: 0
+
+logging:
+  level:
+    com.logistics: debug
+    org.springframework.cloud.gateway: debug
