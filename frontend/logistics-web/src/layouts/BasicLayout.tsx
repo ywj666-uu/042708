@@ -1,5 +1,10 @@
-import React, { useState } from 'react';
-import { Layout, Menu, Dropdown, Avatar, Button, theme } from 'antd';
+import React, { useState, useMemo, useEffect } from 'react';
+import Layout from 'antd/es/layout';
+import Menu from 'antd/es/menu';
+import Dropdown from 'antd/es/dropdown';
+import Avatar from 'antd/es/avatar';
+import Button from 'antd/es/button';
+import theme from 'antd/es/theme';
 import {
   MenuUnfoldOutlined,
   MenuFoldOutlined,
@@ -9,26 +14,26 @@ import {
   WarehouseOutlined,
   FileTextOutlined,
   CarOutlined,
-  BarChartOutlined,
-  MoneyCollectOutlined,
   UserOutlined,
   LogoutOutlined,
 } from '@ant-design/icons';
 import { Outlet, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { useUserStore } from '../store/userStore';
-import type { MenuProps } from 'antd';
+import type { MenuProps } from 'antd/es/menu';
 
 const { Header, Sider, Content } = Layout;
 
-const menuIconMap: Record<string, React.ReactNode> = {
-  dashboard: <DashboardOutlined />,
-  system: <SettingOutlined />,
-  warehouse: <WarehouseOutlined />,
-  order: <FileTextOutlined />,
-  delivery: <CarOutlined />,
-  analytics: <BarChartOutlined />,
-  finance: <MoneyCollectOutlined />,
-  user: <TeamOutlined />,
+const getOpenKeysFromPath = (path: string): string[] => {
+  const parts = path.split('/').filter(Boolean);
+  if (parts.length > 1) {
+    return [`/${parts[0]}`];
+  }
+  return [];
+};
+
+const getSelectedKeyFromPath = (path: string): string[] => {
+  if (path === '/') return ['/dashboard'];
+  return [path];
 };
 
 const BasicLayout: React.FC = () => {
@@ -37,9 +42,18 @@ const BasicLayout: React.FC = () => {
   const navigate = useNavigate();
   const { token, userInfo, logout } = useUserStore();
 
+  const [openKeys, setOpenKeys] = useState<string[]>(() => {
+    return getOpenKeysFromPath(location.pathname);
+  });
+
   const {
     token: { colorBgContainer, borderRadiusLG },
   } = theme.useToken();
+
+  useEffect(() => {
+    const newOpenKeys = getOpenKeysFromPath(location.pathname);
+    setOpenKeys(newOpenKeys);
+  }, [location.pathname]);
 
   if (!token) {
     return <Navigate to="/user/login" replace />;
@@ -50,7 +64,7 @@ const BasicLayout: React.FC = () => {
     navigate('/user/login');
   };
 
-  const userMenuItems: MenuProps['items'] = [
+  const userMenuItems: MenuProps['items'] = useMemo(() => [
     {
       key: 'profile',
       icon: <UserOutlined />,
@@ -62,9 +76,9 @@ const BasicLayout: React.FC = () => {
       label: '退出登录',
       onClick: handleLogout,
     },
-  ];
+  ], [handleLogout]);
 
-  const menuItems: MenuProps['items'] = [
+  const menuItems: MenuProps['items'] = useMemo(() => [
     {
       key: '/dashboard',
       icon: <DashboardOutlined />,
@@ -109,26 +123,26 @@ const BasicLayout: React.FC = () => {
         { key: '/delivery/vehicle', label: '车辆管理' },
       ],
     },
-  ];
+  ], []);
 
   const handleMenuClick: MenuProps['onClick'] = ({ key }) => {
     navigate(key);
   };
 
-  const getSelectedKeys = (): string[] => {
-    const path = location.pathname;
-    if (path === '/') return ['/dashboard'];
-    return [path];
+  const handleOpenChange: MenuProps['onOpenChange'] = (keys) => {
+    if (keys.length > 0) {
+      const latestOpenKey = keys[keys.length - 1];
+      if (menuItems.some((item) => item && 'key' in item && item.key === latestOpenKey)) {
+        setOpenKeys([latestOpenKey]);
+      }
+    } else {
+      setOpenKeys([]);
+    }
   };
 
-  const getOpenKeys = (): string[] => {
-    const path = location.pathname;
-    const parts = path.split('/').filter(Boolean);
-    if (parts.length > 1) {
-      return [`/${parts[0]}`];
-    }
-    return [];
-  };
+  const selectedKeys = useMemo(() => {
+    return getSelectedKeyFromPath(location.pathname);
+  }, [location.pathname]);
 
   return (
     <Layout style={{ height: '100%' }}>
@@ -150,10 +164,11 @@ const BasicLayout: React.FC = () => {
         <Menu
           theme="dark"
           mode="inline"
-          selectedKeys={getSelectedKeys()}
-          defaultOpenKeys={getOpenKeys()}
+          selectedKeys={selectedKeys}
+          openKeys={openKeys}
           items={menuItems}
           onClick={handleMenuClick}
+          onOpenChange={handleOpenChange}
         />
       </Sider>
       <Layout>
